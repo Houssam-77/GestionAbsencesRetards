@@ -177,13 +177,6 @@ Saisie : on choisit une classe puis une séance ; le tableau liste les élèves 
 Historique : absences et retards filtrés par type et par nom d’élève, tableau triable.
 Statistiques : totaux, pourcentage d’absences justifiées, durée moyenne des retards, répartition par classe et top 5 des élèves les plus absents.
 
-Écran de connexion
-
-Onglet Saisie
-
-Onglet Historique
-
-Onglet Statistiques
 
 7. Tests et résultats
 
