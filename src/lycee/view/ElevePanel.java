@@ -1,19 +1,15 @@
 package lycee.view;
 
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
 import java.awt.event.ActionListener;
 import java.awt.event.HierarchyEvent;
 import java.util.List;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
@@ -34,6 +30,7 @@ public class ElevePanel extends JPanel {
     private final JButton boutonModifier = new JButton("Modifier");
     private final JButton boutonSupprimer = new JButton("Supprimer");
     private final JButton boutonVider = new JButton("Vider");
+    private final JLabel compteur = new JLabel("0 élève");
 
     private final DefaultTableModel modele = new DefaultTableModel(
             new String[] {"ID", "Nom", "Prénom", "Code Massar", "Date de naissance", "Classe"}, 0) {
@@ -45,36 +42,50 @@ public class ElevePanel extends JPanel {
     private final JTable table = new JTable(modele);
 
     public ElevePanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        Style.page(this);
 
-        JPanel ligne1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        ligne1.add(new JLabel("Nom :"));
-        ligne1.add(champNom);
-        ligne1.add(new JLabel("Prénom :"));
-        ligne1.add(champPrenom);
-        ligne1.add(new JLabel("Code Massar :"));
-        ligne1.add(champMassar);
+        // ----- Formulaire dans une carte -----
+        Style.champ(champNom, "Ex. : Alaoui");
+        Style.champ(champPrenom, "Ex. : Karim");
+        Style.champ(champMassar, "Ex. : R130012345");
+        Style.champ(champDate, "AAAA-MM-JJ", 140);
+        Style.liste(comboClasse);
+        Style.principal(boutonAjouter);
+        Style.danger(boutonSupprimer);
+        Style.secondaire(boutonModifier, boutonVider);
+        Style.taille(boutonAjouter, boutonModifier, boutonSupprimer, boutonVider);
 
-        JPanel ligne2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        ligne2.add(new JLabel("Naissance (AAAA-MM-JJ) :"));
-        ligne2.add(champDate);
-        ligne2.add(new JLabel("Classe :"));
-        ligne2.add(comboClasse);
-        ligne2.add(boutonAjouter);
-        ligne2.add(boutonModifier);
-        ligne2.add(boutonSupprimer);
-        ligne2.add(boutonVider);
+        JPanel ligne1 = Style.ligneChamps(
+                Style.groupe("Nom", champNom),
+                Style.groupe("Prénom", champPrenom),
+                Style.groupe("Code Massar", champMassar));
 
-        JPanel formulaire = new JPanel(new GridLayout(2, 1));
-        formulaire.add(ligne1);
-        formulaire.add(ligne2);
+        JPanel droite = new JPanel(new BorderLayout());
+        droite.setOpaque(false);
+        droite.add(Style.ligneBoutons(boutonAjouter, boutonModifier, boutonSupprimer, boutonVider),
+                BorderLayout.SOUTH);
 
+        JPanel ligne2 = new JPanel(new BorderLayout(12, 0));
+        ligne2.setOpaque(false);
+        ligne2.add(Style.ligneChamps(
+                Style.groupe("Date de naissance", champDate),
+                Style.groupe("Classe", comboClasse)), BorderLayout.WEST);
+        ligne2.add(droite, BorderLayout.CENTER);
+
+        JPanel carteFormulaire = Style.carte(new BorderLayout());
+        carteFormulaire.add(Style.lignes(ligne1, ligne2), BorderLayout.CENTER);
+
+        JPanel haut = new JPanel(new BorderLayout(0, 14));
+        haut.setOpaque(false);
+        haut.add(Style.entete("Élèves", "Inscrivez les élèves et rattachez-les à une classe"),
+                BorderLayout.NORTH);
+        haut.add(carteFormulaire, BorderLayout.CENTER);
+
+        // ----- Tableau dans une carte -----
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setRowHeight(24);
 
-        add(formulaire, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(haut, BorderLayout.NORTH);
+        add(Style.carteListe("Liste des élèves", compteur, table), BorderLayout.CENTER);
 
         // Clic sur une ligne : le formulaire se remplit (comportement purement visuel)
         table.getSelectionModel().addListSelectionListener(e -> {
@@ -107,6 +118,7 @@ public class ElevePanel extends JPanel {
                     e.getId(), e.getNom(), e.getPrenom(), e.getCodeMassar(),
                     e.getDateNaissance(), e.getClasse().getNom()});
         }
+        Style.compter(compteur, eleves.size(), "élève", "élèves");
     }
 
     private void selectionnerClasseParNom(String nom) {

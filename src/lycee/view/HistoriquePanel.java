@@ -1,18 +1,16 @@
 package lycee.view;
 
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.event.ActionListener;
 import java.awt.event.HierarchyEvent;
 import java.util.List;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
@@ -25,6 +23,7 @@ public class HistoriquePanel extends JPanel {
     private final JTextField champEleve = new JTextField(14);
     private final JButton boutonFiltrer = new JButton("Filtrer");
     private final JButton boutonReinitialiser = new JButton("Réinitialiser");
+    private final JLabel compteur = new JLabel("0 ligne");
 
     private final DefaultTableModel modele = new DefaultTableModel(
             new String[] {"Type", "Date", "Élève", "Classe", "Matière", "Enseignant",
@@ -37,26 +36,69 @@ public class HistoriquePanel extends JPanel {
     private final JTable table = new JTable(modele);
 
     public HistoriquePanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        Style.page(this);
 
-        JPanel filtres = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        filtres.add(new JLabel("Type :"));
-        filtres.add(comboType);
-        filtres.add(new JLabel("Élève (nom) :"));
-        filtres.add(champEleve);
-        filtres.add(boutonFiltrer);
-        filtres.add(boutonReinitialiser);
+        Style.champ(champEleve, "Nom de l'élève", 220);
+        Style.liste(comboType);
+        Style.principal(boutonFiltrer);
+        Style.secondaire(boutonReinitialiser);
+        Style.taille(boutonFiltrer, boutonReinitialiser);
 
-        JPanel haut = new JPanel(new BorderLayout());
-        haut.add(labelPortee, BorderLayout.NORTH);
-        haut.add(filtres, BorderLayout.CENTER);
+        // ----- Filtres dans une carte -----
+        JPanel droite = new JPanel(new BorderLayout());
+        droite.setOpaque(false);
+        droite.add(Style.ligneBoutons(boutonFiltrer, boutonReinitialiser), BorderLayout.SOUTH);
 
-        table.setRowHeight(24);
+        JPanel carteFiltres = Style.carte(new BorderLayout(12, 0));
+        carteFiltres.add(Style.ligneChamps(
+                Style.groupe("Type", comboType),
+                Style.groupe("Élève (nom)", champEleve)), BorderLayout.WEST);
+        carteFiltres.add(droite, BorderLayout.CENTER);
+
+        // ----- Titre + portée (par exemple "Historique complet") -----
+        labelPortee.setForeground(Style.BLEU);
+        labelPortee.setFont(labelPortee.getFont().deriveFont(Font.BOLD, 12f));
+
+        JPanel titre = new JPanel(new BorderLayout(0, 4));
+        titre.setOpaque(false);
+        titre.add(Style.entete("Historique", "Consultez les absences et les retards enregistrés"),
+                BorderLayout.NORTH);
+        titre.add(labelPortee, BorderLayout.SOUTH);
+
+        JPanel haut = new JPanel(new BorderLayout(0, 14));
+        haut.setOpaque(false);
+        haut.add(titre, BorderLayout.NORTH);
+        haut.add(carteFiltres, BorderLayout.CENTER);
+
+        // ----- Tableau dans une carte -----
         table.setAutoCreateRowSorter(true);      // clic sur un en-tête = tri
 
         add(haut, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(Style.carteListe("Absences et retards", compteur, table), BorderLayout.CENTER);
+
+        // Type en couleur
+        Style.colorerColonne(table, 0, type -> {
+            String t = type.toLowerCase();
+            if (t.startsWith("absence")) {
+                return Style.ROUGE;
+            }
+            if (t.startsWith("retard")) {
+                return Style.ORANGE;
+            }
+            return null;
+        });
+
+        // Justifié ? en couleur
+        Style.colorerColonne(table, 7, justifie -> {
+            String t = justifie.toLowerCase();
+            if (t.startsWith("non")) {
+                return Style.ROUGE;
+            }
+            if (t.startsWith("oui") || t.startsWith("justifi")) {
+                return Style.VERT;
+            }
+            return null;
+        });
 
         boutonReinitialiser.addActionListener(e -> {
             comboType.setSelectedIndex(0);
@@ -71,6 +113,7 @@ public class HistoriquePanel extends JPanel {
         for (Object[] ligne : lignes) {
             modele.addRow(ligne);
         }
+        Style.compter(compteur, lignes.size(), "ligne", "lignes");
     }
 
     public void afficherPortee(String texte) {

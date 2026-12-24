@@ -1,20 +1,16 @@
 package lycee.view;
 
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
 import java.awt.event.ActionListener;
 import java.awt.event.HierarchyEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
@@ -37,6 +33,7 @@ public class SeancePanel extends JPanel {
     private final JButton boutonModifier = new JButton("Modifier");
     private final JButton boutonSupprimer = new JButton("Supprimer");
     private final JButton boutonVider = new JButton("Vider");
+    private final JLabel compteur = new JLabel("0 séance");
 
     private final DefaultTableModel modele = new DefaultTableModel(
             new String[] {"ID", "Date", "Début", "Fin", "Matière", "Classe", "Enseignant"}, 0) {
@@ -51,38 +48,52 @@ public class SeancePanel extends JPanel {
     private List<Seance> affichees = new ArrayList<>();
 
     public SeancePanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        Style.page(this);
 
-        JPanel ligne1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        ligne1.add(new JLabel("Date (AAAA-MM-JJ) :"));
-        ligne1.add(champDate);
-        ligne1.add(new JLabel("Début (HH:MM) :"));
-        ligne1.add(champDebut);
-        ligne1.add(new JLabel("Fin (HH:MM) :"));
-        ligne1.add(champFin);
-        ligne1.add(new JLabel("Matière :"));
-        ligne1.add(champMatiere);
+        // ----- Formulaire dans une carte -----
+        Style.champ(champDate, "AAAA-MM-JJ", 140);
+        Style.champ(champDebut, "HH:MM", 90);
+        Style.champ(champFin, "HH:MM", 90);
+        Style.champ(champMatiere, "Ex. : Mathématiques", 200);
+        Style.liste(comboClasse);
+        Style.liste(comboEnseignant);
+        Style.principal(boutonAjouter);
+        Style.danger(boutonSupprimer);
+        Style.secondaire(boutonModifier, boutonVider);
+        Style.taille(boutonAjouter, boutonModifier, boutonSupprimer, boutonVider);
 
-        JPanel ligne2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        ligne2.add(new JLabel("Classe :"));
-        ligne2.add(comboClasse);
-        ligne2.add(new JLabel("Enseignant :"));
-        ligne2.add(comboEnseignant);
-        ligne2.add(boutonAjouter);
-        ligne2.add(boutonModifier);
-        ligne2.add(boutonSupprimer);
-        ligne2.add(boutonVider);
+        JPanel ligne1 = Style.ligneChamps(
+                Style.groupe("Date", champDate),
+                Style.groupe("Début", champDebut),
+                Style.groupe("Fin", champFin),
+                Style.groupe("Matière", champMatiere));
 
-        JPanel formulaire = new JPanel(new GridLayout(2, 1));
-        formulaire.add(ligne1);
-        formulaire.add(ligne2);
+        JPanel droite = new JPanel(new BorderLayout());
+        droite.setOpaque(false);
+        droite.add(Style.ligneBoutons(boutonAjouter, boutonModifier, boutonSupprimer, boutonVider),
+                BorderLayout.SOUTH);
 
+        JPanel ligne2 = new JPanel(new BorderLayout(12, 0));
+        ligne2.setOpaque(false);
+        ligne2.add(Style.ligneChamps(
+                Style.groupe("Classe", comboClasse),
+                Style.groupe("Enseignant", comboEnseignant)), BorderLayout.WEST);
+        ligne2.add(droite, BorderLayout.CENTER);
+
+        JPanel carteFormulaire = Style.carte(new BorderLayout());
+        carteFormulaire.add(Style.lignes(ligne1, ligne2), BorderLayout.CENTER);
+
+        JPanel haut = new JPanel(new BorderLayout(0, 14));
+        haut.setOpaque(false);
+        haut.add(Style.entete("Séances", "Planifiez les cours : date, horaires, classe et enseignant"),
+                BorderLayout.NORTH);
+        haut.add(carteFormulaire, BorderLayout.CENTER);
+
+        // ----- Tableau dans une carte -----
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setRowHeight(24);
 
-        add(formulaire, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(haut, BorderLayout.NORTH);
+        add(Style.carteListe("Liste des séances", compteur, table), BorderLayout.CENTER);
 
         // Clic sur une ligne : le formulaire se remplit (comportement purement visuel)
         table.getSelectionModel().addListSelectionListener(e -> {
@@ -125,6 +136,7 @@ public class SeancePanel extends JPanel {
                     s.getId(), s.getDate(), s.getHeureDebut(), s.getHeureFin(), s.getMatiere(),
                     s.getClasse().getNom(), s.getEnseignant().getNomComplet()});
         }
+        Style.compter(compteur, affichees.size(), "séance", "séances");
     }
 
     private void selectionnerClasse(int id) {

@@ -1,6 +1,8 @@
 package lycee.view;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.ActionListener;
@@ -8,58 +10,83 @@ import java.awt.event.HierarchyEvent;
 import java.util.List;
 import java.util.Map;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
 
 public class StatistiquePanel extends JPanel {
 
-    private final JLabel labelAbsences = creerCarte();
-    private final JLabel labelRetards = creerCarte();
-    private final JLabel labelJustifiees = creerCarte();
-    private final JLabel labelMoyenne = creerCarte();
+    private final JLabel labelAbsences = creerValeur(Style.ROUGE);
+    private final JLabel labelRetards = creerValeur(Style.ORANGE);
+    private final JLabel labelJustifiees = creerValeur(Style.VERT);
+    private final JLabel labelMoyenne = creerValeur(Style.BLEU);
     private final JButton boutonActualiser = new JButton("Actualiser");
 
     private final DefaultTableModel modeleClasses =
             creerModele(new String[] {"Classe", "Absences", "Retards"});
     private final DefaultTableModel modeleEleves =
             creerModele(new String[] {"Élève [classe]", "Absences"});
+    private final JTable tableClasses = new JTable(modeleClasses);
+    private final JTable tableEleves = new JTable(modeleEleves);
+    private final JLabel compteurClasses = new JLabel(" ");
+    private final JLabel compteurEleves = new JLabel(" ");
 
     public StatistiquePanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        Style.page(this);
 
-        JPanel cartes = new JPanel(new GridLayout(1, 4, 10, 10));
-        cartes.add(labelAbsences);
-        cartes.add(labelRetards);
-        cartes.add(labelJustifiees);
-        cartes.add(labelMoyenne);
+        Style.principal(boutonActualiser);
+        Style.taille(boutonActualiser);
 
-        JPanel haut = new JPanel(new BorderLayout(10, 10));
+        // ----- Titre + bouton Actualiser -----
+        JPanel boutonDroite = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        boutonDroite.setOpaque(false);
+        boutonDroite.add(boutonActualiser);
+
+        JPanel barre = new JPanel(new BorderLayout());
+        barre.setOpaque(false);
+        barre.add(Style.entete("Statistiques", "Vue d'ensemble des absences et des retards"),
+                BorderLayout.CENTER);
+        barre.add(boutonDroite, BorderLayout.EAST);
+
+        // ----- Quatre cartes de chiffres -----
+        JPanel cartes = new JPanel(new GridLayout(1, 4, 16, 0));
+        cartes.setOpaque(false);
+        cartes.add(carteChiffre("Absences", labelAbsences));
+        cartes.add(carteChiffre("Retards", labelRetards));
+        cartes.add(carteChiffre("Absences justifiées", labelJustifiees));
+        cartes.add(carteChiffre("Retard moyen", labelMoyenne));
+
+        JPanel haut = new JPanel(new BorderLayout(0, 16));
+        haut.setOpaque(false);
+        haut.add(barre, BorderLayout.NORTH);
         haut.add(cartes, BorderLayout.CENTER);
-        haut.add(boutonActualiser, BorderLayout.EAST);
 
-        JPanel centre = new JPanel(new GridLayout(1, 2, 12, 12));
-        centre.add(creerTableau("Absences et retards par classe", modeleClasses));
-        centre.add(creerTableau("Top 5 des élèves les plus absents", modeleEleves));
+        // ----- Deux tableaux côte à côte -----
+        JPanel centre = new JPanel(new GridLayout(1, 2, 16, 0));
+        centre.setOpaque(false);
+        centre.add(Style.carteListe("Absences et retards par classe", compteurClasses, tableClasses));
+        centre.add(Style.carteListe("Top 5 des élèves les plus absents", compteurEleves, tableEleves));
 
         add(haut, BorderLayout.NORTH);
         add(centre, BorderLayout.CENTER);
     }
 
-    private static JLabel creerCarte() {
-        JLabel carte = new JLabel(" ", SwingConstants.CENTER);
-        carte.setFont(carte.getFont().deriveFont(Font.BOLD, 14f));
-        carte.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(java.awt.Color.LIGHT_GRAY),
-                BorderFactory.createEmptyBorder(14, 10, 14, 10)));
+    // Une carte : petit titre gris + grand chiffre coloré
+    private static JPanel carteChiffre(String titre, JLabel valeur) {
+        JPanel carte = Style.carte(new BorderLayout(0, 6));
+        carte.add(Style.etiquette(titre), BorderLayout.NORTH);
+        carte.add(valeur, BorderLayout.CENTER);
         return carte;
+    }
+
+    private static JLabel creerValeur(Color couleur) {
+        JLabel label = new JLabel("-");
+        label.setFont(label.getFont().deriveFont(Font.BOLD, 30f));
+        label.setForeground(couleur);
+        return label;
     }
 
     private static DefaultTableModel creerModele(String[] colonnes) {
@@ -71,22 +98,14 @@ public class StatistiquePanel extends JPanel {
         };
     }
 
-    private static JScrollPane creerTableau(String titre, DefaultTableModel modele) {
-        JTable table = new JTable(modele);
-        table.setRowHeight(24);
-        JScrollPane defilement = new JScrollPane(table);
-        defilement.setBorder(BorderFactory.createTitledBorder(titre));
-        return defilement;
-    }
-
     // ----- Affichage -----
 
     public void afficherResume(int totalAbsences, int totalRetards,
                                double pourcentageJustifiees, double dureeMoyenne) {
-        labelAbsences.setText("Absences : " + totalAbsences);
-        labelRetards.setText("Retards : " + totalRetards);
-        labelJustifiees.setText(String.format("Absences justifiées : %.1f %%", pourcentageJustifiees));
-        labelMoyenne.setText(String.format("Retard moyen : %.1f min", dureeMoyenne));
+        labelAbsences.setText(String.valueOf(totalAbsences));
+        labelRetards.setText(String.valueOf(totalRetards));
+        labelJustifiees.setText(String.format("%.1f %%", pourcentageJustifiees));
+        labelMoyenne.setText(String.format("%.1f min", dureeMoyenne));
     }
 
     public void afficherParClasse(Map<String, Integer> absences, Map<String, Integer> retards) {
@@ -95,6 +114,7 @@ public class StatistiquePanel extends JPanel {
             modeleClasses.addRow(new Object[] {
                     classe, absences.get(classe), retards.getOrDefault(classe, 0)});
         }
+        Style.compter(compteurClasses, modeleClasses.getRowCount(), "classe", "classes");
     }
 
     public void afficherTopEleves(List<Map.Entry<String, Integer>> top) {
@@ -102,6 +122,7 @@ public class StatistiquePanel extends JPanel {
         for (Map.Entry<String, Integer> entree : top) {
             modeleEleves.addRow(new Object[] {entree.getKey(), entree.getValue()});
         }
+        Style.compter(compteurEleves, modeleEleves.getRowCount(), "élève", "élèves");
     }
 
     public void afficherErreur(String message) {

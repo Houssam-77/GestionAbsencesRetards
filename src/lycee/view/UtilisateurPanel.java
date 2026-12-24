@@ -1,21 +1,17 @@
 package lycee.view;
 
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
 import java.awt.event.ActionListener;
 import java.awt.event.HierarchyEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
@@ -36,6 +32,7 @@ public class UtilisateurPanel extends JPanel {
     private final JButton boutonAjouter = new JButton("Ajouter");
     private final JButton boutonSupprimer = new JButton("Supprimer");
     private final JButton boutonVider = new JButton("Vider");
+    private final JLabel compteur = new JLabel("0 utilisateur");
 
     private final DefaultTableModel modele = new DefaultTableModel(
             new String[] {"ID", "Nom complet", "Login", "Rôle", "Spécialité"}, 0) {
@@ -50,37 +47,66 @@ public class UtilisateurPanel extends JPanel {
     private List<Utilisateur> affiches = new ArrayList<>();
 
     public UtilisateurPanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        Style.page(this);
 
-        JPanel ligne1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        ligne1.add(new JLabel("Nom :"));
-        ligne1.add(champNom);
-        ligne1.add(new JLabel("Prénom :"));
-        ligne1.add(champPrenom);
-        ligne1.add(new JLabel("Login :"));
-        ligne1.add(champLogin);
-        ligne1.add(new JLabel("Mot de passe :"));
-        ligne1.add(champMotDePasse);
+        // ----- Formulaire dans une carte -----
+        Style.champ(champNom, "Ex. : Alaoui", 170);
+        Style.champ(champPrenom, "Ex. : Karim", 170);
+        Style.champ(champLogin, "Ex. : k.alaoui", 170);
+        Style.champ(champMotDePasse, "6 caractères minimum", 190);
+        champMotDePasse.putClientProperty("JTextField.showRevealButton", true);
+        Style.champ(champSpecialite, "Ex. : Mathématiques", 200);
+        Style.liste(comboRole);
+        Style.principal(boutonAjouter);
+        Style.danger(boutonSupprimer);
+        Style.secondaire(boutonVider);
+        Style.taille(boutonAjouter, boutonSupprimer, boutonVider);
 
-        JPanel ligne2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        ligne2.add(new JLabel("Rôle :"));
-        ligne2.add(comboRole);
-        ligne2.add(new JLabel("Spécialité (enseignant) :"));
-        ligne2.add(champSpecialite);
-        ligne2.add(boutonAjouter);
-        ligne2.add(boutonSupprimer);
-        ligne2.add(boutonVider);
+        JPanel ligne1 = Style.ligneChamps(
+                Style.groupe("Nom", champNom),
+                Style.groupe("Prénom", champPrenom),
+                Style.groupe("Login", champLogin),
+                Style.groupe("Mot de passe", champMotDePasse));
 
-        JPanel formulaire = new JPanel(new GridLayout(2, 1));
-        formulaire.add(ligne1);
-        formulaire.add(ligne2);
+        JPanel droite = new JPanel(new BorderLayout());
+        droite.setOpaque(false);
+        droite.add(Style.ligneBoutons(boutonAjouter, boutonSupprimer, boutonVider), BorderLayout.SOUTH);
 
+        JPanel ligne2 = new JPanel(new BorderLayout(12, 0));
+        ligne2.setOpaque(false);
+        ligne2.add(Style.ligneChamps(
+                Style.groupe("Rôle", comboRole),
+                Style.groupe("Spécialité (enseignant)", champSpecialite)), BorderLayout.WEST);
+        ligne2.add(droite, BorderLayout.CENTER);
+
+        JPanel carteFormulaire = Style.carte(new BorderLayout());
+        carteFormulaire.add(Style.lignes(ligne1, ligne2), BorderLayout.CENTER);
+
+        JPanel haut = new JPanel(new BorderLayout(0, 14));
+        haut.setOpaque(false);
+        haut.add(Style.entete("Utilisateurs", "Gérez les comptes : administrateurs, surveillants et enseignants"),
+                BorderLayout.NORTH);
+        haut.add(carteFormulaire, BorderLayout.CENTER);
+
+        // ----- Tableau dans une carte -----
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setRowHeight(24);
 
-        add(formulaire, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(haut, BorderLayout.NORTH);
+        add(Style.carteListe("Liste des utilisateurs", compteur, table), BorderLayout.CENTER);
+
+        // Le rôle est affiché en couleur
+        Style.colorerColonne(table, 3, role -> {
+            if (role.startsWith("ADMIN")) {
+                return Style.BLEU_FONCE;
+            }
+            if (role.startsWith("SURV")) {
+                return Style.VERT;
+            }
+            if (role.startsWith("ENSEIGN")) {
+                return Style.ORANGE;
+            }
+            return null;
+        });
 
         // La spécialité n'a de sens que pour un enseignant (comportement purement visuel)
         comboRole.addActionListener(e -> {
@@ -105,6 +131,7 @@ public class UtilisateurPanel extends JPanel {
             modele.addRow(new Object[] {
                     u.getId(), u.getNomComplet(), u.getLogin(), u.getRole(), specialite});
         }
+        Style.compter(compteur, affiches.size(), "utilisateur", "utilisateurs");
     }
 
     public void viderFormulaire() {

@@ -1,21 +1,18 @@
 package lycee.view;
 
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
+import java.awt.Dimension;
 import java.awt.event.ActionListener;
 import java.awt.event.HierarchyEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
@@ -36,6 +33,7 @@ public class SaisiePanel extends JPanel {
     private final JButton boutonRetard = new JButton("Marquer en retard");
     private final JButton boutonJustifier = new JButton("Justifier");
     private final JButton boutonAnnuler = new JButton("Annuler la saisie");
+    private final JLabel compteur = new JLabel("0 élève");
 
     private final DefaultTableModel modele = new DefaultTableModel(
             new String[] {"ID", "Élève", "Code Massar", "Statut pour cette séance"}, 0) {
@@ -53,37 +51,62 @@ public class SaisiePanel extends JPanel {
     private boolean miseAJour = false;
 
     public SaisiePanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        Style.page(this);
 
-        JPanel haut = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        haut.add(new JLabel("Classe :"));
-        haut.add(comboClasse);
-        haut.add(new JLabel("Séance :"));
-        haut.add(comboSeance);
+        Style.liste(comboClasse);
+        Style.liste(comboSeance);
+        comboSeance.setPreferredSize(new Dimension(380, 38));      // le texte d'une séance est long
+        Style.champ(champDuree, "Ex. : 10", 110);
+        Style.champ(champMotif, "Ex. : certificat médical", 320);
+        Style.danger(boutonAbsent);
+        Style.avertissement(boutonRetard);
+        Style.principal(boutonJustifier);
+        Style.secondaire(boutonAnnuler);
+        Style.taille(boutonAbsent, boutonRetard, boutonJustifier, boutonAnnuler);
 
-        JPanel ligneRetard = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        ligneRetard.add(new JLabel("Durée du retard (minutes) :"));
-        ligneRetard.add(champDuree);
-        ligneRetard.add(new JLabel("Motif de justification :"));
-        ligneRetard.add(champMotif);
+        // ----- Haut : titre + choix de la classe et de la séance -----
+        JPanel carteChoix = Style.carte(new BorderLayout());
+        carteChoix.add(Style.ligneChamps(
+                Style.groupe("Classe", comboClasse),
+                Style.groupe("Séance", comboSeance)), BorderLayout.CENTER);
 
-        JPanel ligneBoutons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        ligneBoutons.add(boutonAbsent);
-        ligneBoutons.add(boutonRetard);
-        ligneBoutons.add(boutonJustifier);
-        ligneBoutons.add(boutonAnnuler);
+        JPanel haut = new JPanel(new BorderLayout(0, 14));
+        haut.setOpaque(false);
+        haut.add(Style.entete("Saisie des absences et des retards",
+                "Choisissez une classe et une séance, sélectionnez un élève, puis enregistrez son statut"),
+                BorderLayout.NORTH);
+        haut.add(carteChoix, BorderLayout.CENTER);
 
-        JPanel bas = new JPanel(new GridLayout(2, 1));
-        bas.add(ligneRetard);
-        bas.add(ligneBoutons);
+        // ----- Bas : durée, motif et boutons d'action -----
+        JPanel carteActions = Style.carte(new BorderLayout());
+        carteActions.add(Style.lignes(
+                Style.ligneChamps(
+                        Style.groupe("Durée du retard (minutes)", champDuree),
+                        Style.groupe("Motif de justification", champMotif)),
+                Style.ligneBoutonsGauche(boutonAbsent, boutonRetard, boutonJustifier, boutonAnnuler)),
+                BorderLayout.CENTER);
 
+        // ----- Centre : élèves de la classe -----
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setRowHeight(24);
 
         add(haut, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
-        add(bas, BorderLayout.SOUTH);
+        add(Style.carteListe("Élèves de la classe", compteur, table), BorderLayout.CENTER);
+        add(carteActions, BorderLayout.SOUTH);
+
+        // Le statut est affiché en couleur
+        Style.colorerColonne(table, 3, statut -> {
+            String t = statut.toLowerCase();
+            if (t.contains("retard")) {
+                return Style.ORANGE;
+            }
+            if (t.contains("absent")) {
+                return Style.ROUGE;
+            }
+            if (t.startsWith("pr")) {
+                return Style.VERT;
+            }
+            return null;
+        });
     }
 
     // ----- Affichage -----
@@ -123,6 +146,7 @@ public class SaisiePanel extends JPanel {
                     e.getId(), e.getNomComplet(), e.getCodeMassar(),
                     statuts.getOrDefault(e.getId(), "Présent")});
         }
+        Style.compter(compteur, affiches.size(), "élève", "élèves");
         for (int i = 0; i < affiches.size(); i++) {
             if (affiches.get(i).getId() == idAvant) {
                 table.setRowSelectionInterval(i, i);
